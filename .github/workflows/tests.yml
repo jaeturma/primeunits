@@ -1,18 +1,9 @@
 name: tests
 
+# Manual-only while the GitHub account is billing-locked. To restore, bring back
+# the push and pull_request triggers (branches: develop, main, master, workos).
 on:
-  push:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
-  pull_request:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
+  workflow_dispatch:
 
 jobs:
   ci:
