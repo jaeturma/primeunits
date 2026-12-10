@@ -102,8 +102,9 @@ class ListingController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('seller/listings/create', [
-            'managementPath' => $this->managementPath(request()),
+        // Guests get the same form without the signed-in app layout.
+        return Inertia::render(request()->user() ? 'seller/listings/create' : 'sell', [
+            'managementPath' => request()->routeIs('listings.sell') ? '/sell' : $this->managementPath(request()),
             'categories' => Category::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
@@ -451,7 +452,13 @@ class ListingController extends Controller
 
     private function managementPath(Request $request): string
     {
-        return $request->user()?->hasRole('dealer') ? '/dealer/units' : '/seller/listings';
+        $user = $request->user();
+
+        if ($user?->hasRole('dealer')) {
+            return '/dealer/units';
+        }
+
+        return $user?->hasRole('seller') && $user->sellerProfile?->isVerified() ? '/seller/listings' : '/my/listings';
     }
 
     /**

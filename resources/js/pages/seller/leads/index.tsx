@@ -1,5 +1,6 @@
-import { FormEvent, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import type { FormEvent} from 'react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 
 type Lead = {
@@ -23,9 +24,13 @@ type StatusOption = {
 export default function SellerLeads({
     leads,
     statuses,
+    basePath,
+    canCreateTransaction,
 }: {
     leads: Lead[];
     statuses: StatusOption[];
+    basePath: string;
+    canCreateTransaction: boolean;
 }) {
     const [transactionLeadId, setTransactionLeadId] = useState<number | null>(
         null,
@@ -88,7 +93,7 @@ export default function SellerLeads({
                                         type="button"
                                         onClick={() =>
                                             router.patch(
-                                                `/seller/leads/${lead.id}/status`,
+                                                `${basePath}/${lead.id}/status`,
                                                 { status: status.value },
                                                 { preserveScroll: true },
                                             )
@@ -120,7 +125,7 @@ export default function SellerLeads({
                                             </button>
                                         )}
                                     </>
-                                ) : (
+                                ) : canCreateTransaction ? (
                                     <button
                                         type="button"
                                         onClick={() =>
@@ -130,7 +135,7 @@ export default function SellerLeads({
                                     >
                                         Create transaction
                                     </button>
-                                )}
+                                ) : null}
                             </div>
 
                             {transactionLeadId === lead.id && (

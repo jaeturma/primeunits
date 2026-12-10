@@ -20,6 +20,7 @@ use App\Http\Controllers\Adm\PromotionAnalyticsController;
 use App\Http\Controllers\Adm\RentalController as AdminRentalController;
 use App\Http\Controllers\Adm\RentalProfileController as AdminRentalProfileController;
 use App\Http\Controllers\Adm\SellerProfileController as AdminSellerProfileController;
+use App\Http\Controllers\Adm\SettingController as AdminSettingController;
 use App\Http\Controllers\Adm\TransactionController as AdminTransactionController;
 use App\Http\Controllers\Adm\UserController;
 use App\Http\Controllers\DealerProfileController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InsuranceController;
 use App\Http\Controllers\LandingFeedController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingAccessRequestController;
 use App\Http\Controllers\ListingBoostController;
 use App\Http\Controllers\ListingController;
@@ -46,12 +48,24 @@ use App\Http\Controllers\SecureDocumentController;
 use App\Http\Controllers\SellerAnalyticsController;
 use App\Http\Controllers\SellerProfileController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\SocialLoginController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('insurance', InsuranceController::class)->name('insurance');
+
+Route::get('terms', LegalController::class)->defaults('document', 'terms')->name('terms');
+Route::get('privacy', LegalController::class)->defaults('document', 'privacy')->name('privacy');
+
+// Anyone can fill in a listing; publishing needs a signed-in, verified account.
+Route::get('sell', [ListingController::class, 'create'])->name('listings.sell');
+
+Route::middleware(['guest', 'throttle:20,1'])->prefix('auth/{provider}')->whereIn('provider', ['google', 'facebook'])->group(function (): void {
+    Route::get('/', [SocialLoginController::class, 'redirect'])->name('social.redirect');
+    Route::get('callback', [SocialLoginController::class, 'callback'])->name('social.callback');
+});
 
 // Landing-page listing feed ("Load 12 More"): batched, tier-aware, with
 // Featured/Sponsored/Advertisement placements. Public — guests browse too.
@@ -82,6 +96,19 @@ Route::get('rental-units/{rentalUnit:slug}', [RentalController::class, 'legacySh
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    // Selling for any signed-in account, with or without a seller profile.
+    Route::redirect('sell/continue', '/sell')->name('listings.sell.continue');
+    Route::post('sell', [ListingController::class, 'store'])->middleware('throttle:10,1')->name('listings.sell.store');
+    Route::prefix('my')->name('my.')->group(function (): void {
+        Route::get('listings', [ListingController::class, 'myListings'])->name('listings.index');
+        Route::redirect('listings/create', '/sell')->name('listings.create');
+        Route::get('listings/{listing}/edit', [ListingController::class, 'edit'])->name('listings.edit');
+        Route::put('listings/{listing}', [ListingController::class, 'update'])->name('listings.update');
+        Route::delete('listings/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
+        Route::get('leads', [LeadController::class, 'sellerLeads'])->name('leads.index');
+        Route::patch('leads/{lead}/status', [LeadController::class, 'updateStatus'])->name('leads.status');
+    });
     Route::post('leads', [LeadController::class, 'store'])->middleware('throttle:10,1')->name('leads.store');
     Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
     Route::post('transactions/{transaction}/confirm-buyer', [TransactionController::class, 'confirmByBuyer'])->name('transactions.confirm-buyer');
@@ -260,6 +287,16 @@ Route::middleware(['auth', 'verified', 'role:superadmin,admin,manager,coordinato
         Route::post('listings/{listing}/reject', [AdminListingController::class, 'reject'])
             ->middleware('permission:approve_listings')
             ->name('listings.reject');
+        Route::middleware('role:superadmin')->prefix('settings')->name('settings.')->group(function (): void {
+            Route::get('/', [AdminSettingController::class, 'index'])->name('index');
+            Route::post('{group}', [AdminSettingController::class, 'update'])
+                ->whereIn('group', ['recaptcha', 'smtp', 'google', 'facebook', 'legal'])
+                ->name('update');
+            Route::post('{group}/test', [AdminSettingController::class, 'test'])
+                ->whereIn('group', ['recaptcha', 'smtp', 'google', 'facebook'])
+                ->middleware('throttle:6,1')
+                ->name('test');
+        });
         Route::get('transactions', [AdminTransactionController::class, 'index'])
             ->middleware('permission:view_reports')
             ->name('transactions.index');

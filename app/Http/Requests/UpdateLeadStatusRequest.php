@@ -17,8 +17,7 @@ class UpdateLeadStatusRequest extends FormRequest
         $lead = $this->route('lead');
 
         return $lead instanceof Lead
-            && $this->user()?->id === $lead->seller_id
-            && $this->user()?->sellerProfile?->isVerified() === true;
+            && $this->user()?->id === $lead->seller_id;
     }
 
     /**

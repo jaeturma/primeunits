@@ -44,5 +44,6 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
+        @include('partials.cookie-consent')
     </body>
 </html>

@@ -94,7 +94,7 @@ class ListingController extends Controller
             event: 'listing.rejected',
             title: 'Listing rejected',
             message: "{$listing->title} was rejected: {$validated['rejected_reason']}",
-            url: '/seller/listings',
+            url: '/my/listings',
         );
 
         return back();

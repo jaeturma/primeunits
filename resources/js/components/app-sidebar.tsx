@@ -63,6 +63,12 @@ export function AppSidebar() {
             href: dashboard(),
             icon: LayoutGrid,
         },
+        { title: 'Sell a unit', href: '/sell', icon: Store },
+        { title: 'My Listings', href: '/my/listings', icon: ListChecks },
+        { title: 'Inquiries on my units', href: '/my/leads', icon: Handshake },
+        ...(auth.roles.includes('superadmin')
+            ? [{ title: 'Site Settings', href: '/adm/settings', icon: Store }]
+            : []),
         {
             title: notificationSummary.unread_count
                 ? `Notifications (${notificationSummary.unread_count})`

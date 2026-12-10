@@ -1,6 +1,7 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
+import Recaptcha from '@/components/recaptcha';
 
 type Category = {
     id: number;
@@ -63,7 +64,21 @@ type ListingFormData = {
     specs: Record<string, string>;
     images: File[];
     attachments: File[];
+    valid_id_file: File | null;
+    or_cr_file: File | null;
+    'g-recaptcha-response': string;
 };
+
+// Text a guest typed survives the trip through sign-in; browsers cannot keep chosen files.
+const draftKey = 'listing-draft';
+
+function readDraft(): Partial<ListingFormData> {
+    try {
+        return JSON.parse(localStorage.getItem(draftKey) ?? '{}');
+    } catch {
+        return {};
+    }
+}
 
 export default function CreateListing({
     categories,
@@ -80,6 +95,9 @@ export default function CreateListing({
     locationOptions: LocationOptions;
     managementPath: string;
 }) {
+    const isGuest = !usePage().props.auth.user;
+    const isPublicForm = managementPath === '/sell';
+    const [draft] = useState(() => (isPublicForm ? readDraft() : {}));
     const [loadedSpecFields, setSpecFields] = useState<SpecField[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
     const { data, setData, post, processing, errors } =
@@ -98,8 +116,12 @@ export default function CreateListing({
             municipality: '',
             barangay: '',
             specs: {},
+            ...draft,
             images: [],
             attachments: [],
+            valid_id_file: null,
+            or_cr_file: null,
+            'g-recaptcha-response': '',
         });
 
     const specFields = data.category_id ? loadedSpecFields : [];
@@ -109,8 +131,6 @@ export default function CreateListing({
             return;
         }
 
-        setData('specs', {});
-
         fetch(`/categories/${data.category_id}/spec-fields`)
             .then((response) => response.json())
             .then((payload: { fields: SpecField[] }) =>
@@ -118,9 +138,31 @@ export default function CreateListing({
             );
     }, [data.category_id]);
 
+    useEffect(() => {
+        if (!isPublicForm) {
+            return;
+        }
+
+        const text: Partial<ListingFormData> = { ...data };
+        delete text.images;
+        delete text.attachments;
+        delete text.valid_id_file;
+        delete text.or_cr_file;
+        delete text['g-recaptcha-response'];
+        localStorage.setItem(draftKey, JSON.stringify(text));
+    }, [data, isPublicForm]);
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        post(managementPath, { forceFormData: true });
+
+        if (isGuest) {
+            return;
+        }
+
+        post(managementPath, {
+            forceFormData: true,
+            onSuccess: () => localStorage.removeItem(draftKey),
+        });
     }
 
     function updateCategory(value: string) {
@@ -128,6 +170,7 @@ export default function CreateListing({
             ...current,
             category_id: value,
             brand: '',
+            specs: {},
         }));
     }
 
@@ -201,12 +244,19 @@ export default function CreateListing({
             <Head title="Create Listing" />
 
             <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4">
+                {isGuest && (
+                    <Link href="/" className="w-fit text-sm underline">
+                        Back to home
+                    </Link>
+                )}
                 <div>
                     <h1 className="text-2xl font-semibold tracking-normal">
                         Create Listing
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Listings go live after admin approval.
+                        {isGuest &&
+                            ' Fill in the details now; sign in to add photos and publish.'}
                     </p>
                 </div>
 
@@ -421,6 +471,23 @@ export default function CreateListing({
                         </div>
                     </section>
 
+                    {isGuest ? (
+                        <section className="rounded-lg border p-5">
+                            <h2 className="font-medium">Ready to publish?</h2>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                Your details are saved on this device. Sign in
+                                or create an account, then add photos, your ID
+                                and the OR/CR.
+                            </p>
+                            <Link
+                                href="/sell/continue"
+                                className="mt-4 inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                            >
+                                Sign in to publish
+                            </Link>
+                        </section>
+                    ) : (
+                        <>
                     <section className="rounded-lg border p-5">
                         <h2 className="font-medium">Images and Documents</h2>
                         <input
@@ -504,6 +571,58 @@ export default function CreateListing({
                         </div>
                     </section>
 
+                    <section className="rounded-lg border p-5">
+                        <h2 className="font-medium">Proof of ownership</h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Private: only you and our reviewers can open these.
+                            Not needed for verified sellers and dealers. JPG,
+                            PNG or PDF, max 5MB each.
+                        </p>
+                        <div className="mt-4 grid gap-4 md:grid-cols-2">
+                            <Field
+                                label="Valid government ID"
+                                error={errors.valid_id_file}
+                            >
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,application/pdf"
+                                    onChange={(event) =>
+                                        setData(
+                                            'valid_id_file',
+                                            event.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                />
+                            </Field>
+                            <Field label="OR/CR" error={errors.or_cr_file}>
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,application/pdf"
+                                    onChange={(event) =>
+                                        setData(
+                                            'or_cr_file',
+                                            event.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                />
+                            </Field>
+                        </div>
+                    </section>
+
+                    <Recaptcha
+                        resetKey={errors}
+                        onVerify={(token) =>
+                            setData('g-recaptcha-response', token)
+                        }
+                    />
+                    {errors['g-recaptcha-response'] && (
+                        <p className="text-xs text-destructive">
+                            {errors['g-recaptcha-response']}
+                        </p>
+                    )}
+
                     <button
                         type="submit"
                         disabled={processing}
@@ -511,6 +630,8 @@ export default function CreateListing({
                     >
                         {processing ? 'Submitting...' : 'Submit listing'}
                     </button>
+                        </>
+                    )}
                 </form>
             </div>
         </>

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\MembershipAccess;
+use App\Rules\Recaptcha;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -49,7 +50,13 @@ class HandleInertiaRequests extends Middleware
                 'roles' => $user?->roles->pluck('name')->values()->all() ?? [],
                 'permissions' => $user?->permissions()->pluck('name')->values()->all() ?? [],
             ],
+            'recaptchaSiteKey' => Recaptcha::enabled() ? config('services.recaptcha.site_key') : null,
+            'socialProviders' => array_values(array_filter(
+                ['google', 'facebook'],
+                fn (string $provider): bool => config("services.{$provider}.enabled") === '1',
+            )),
             'flash' => [
+                'settingsResult' => $request->session()->get('settingsResult'),
                 'inquiry' => $request->session()->get('inquiry'),
             ],
             'notificationSummary' => [
