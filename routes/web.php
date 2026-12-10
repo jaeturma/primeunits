@@ -57,7 +57,7 @@ Route::get('insurance', InsuranceController::class)->name('insurance');
 // Featured/Sponsored/Advertisement placements. Public — guests browse too.
 Route::get('feed/listings', [LandingFeedController::class, 'more'])->name('feed.listings');
 Route::get('feed/ads/{landingAd}/click', [LandingFeedController::class, 'click'])->name('feed.ads.click');
-Route::post('feed/impressions', [PromotionImpressionController::class, 'store'])->name('feed.impressions');
+Route::post('feed/impressions', [PromotionImpressionController::class, 'store'])->middleware('throttle:60,1')->name('feed.impressions');
 
 Route::get('listings', [ListingController::class, 'index'])->name('listings.index');
 Route::get('listings/{listing}', [ListingController::class, 'show'])->name('listings.show');
@@ -82,7 +82,7 @@ Route::get('rental-units/{rentalUnit:slug}', [RentalController::class, 'legacySh
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
-    Route::post('leads', [LeadController::class, 'store'])->name('leads.store');
+    Route::post('leads', [LeadController::class, 'store'])->middleware('throttle:10,1')->name('leads.store');
     Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
     Route::post('transactions/{transaction}/confirm-buyer', [TransactionController::class, 'confirmByBuyer'])->name('transactions.confirm-buyer');
     Route::post('transactions/{transaction}/confirm-seller', [TransactionController::class, 'confirmBySeller'])->name('transactions.confirm-seller');
@@ -139,7 +139,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
     // Rental booking (any auth user)
-    Route::post('rentals/{rentalUnit}/book', [RentalController::class, 'submitBooking'])->name('rentals.book');
+    Route::post('rentals/{rentalUnit}/book', [RentalController::class, 'submitBooking'])->middleware('throttle:10,1')->name('rentals.book');
 
     // Drone pilot credential self-service (any auth user)
     Route::prefix('drone-credentials')->name('drone-credentials.')->group(function (): void {
@@ -156,6 +156,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('listings/{listing}/documents/{field}', [SecureDocumentController::class, 'listing'])->name('listings.documents');
     Route::get('rental-profiles/{rentalProfile}/documents/{field}', [SecureDocumentController::class, 'rentalProfile'])->name('rental-profiles.documents');
     Route::get('rental-units/{rentalUnit}/documents/{field}', [SecureDocumentController::class, 'rentalUnit'])->name('rental-units.documents');
+    Route::get('payments/{payment}/proof', [SecureDocumentController::class, 'paymentProof'])->name('payments.proof');
+    Route::get('transactions/{transaction}/proof', [SecureDocumentController::class, 'transactionProof'])->name('transactions.proof.show');
+    Route::get('financing-partners/{financingPartner}/license', [SecureDocumentController::class, 'financingPartnerLicense'])->name('financing-partners.license');
     Route::get('attachments/{resourceAttachment}', [SecureDocumentController::class, 'attachment'])->name('attachments.show');
 
     // Seller/store authorization applications (any auth user). Silver/Gold
@@ -163,7 +166,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // only lets a user accept or decline an admin-sent invitation.
     Route::prefix('membership')->name('membership.')->group(function (): void {
         Route::get('applications', [MembershipApplicationController::class, 'index'])->name('applications.index');
-        Route::post('applications', [MembershipApplicationController::class, 'store'])->name('applications.store');
+        Route::post('applications', [MembershipApplicationController::class, 'store'])->middleware('throttle:10,1')->name('applications.store');
         Route::post('applications/{membershipApplication}/withdraw', [MembershipApplicationController::class, 'withdraw'])->name('applications.withdraw');
         Route::post('applications/{membershipApplication}/accept', [MembershipApplicationController::class, 'accept'])->name('applications.accept');
         Route::post('applications/{membershipApplication}/decline', [MembershipApplicationController::class, 'decline'])->name('applications.decline');

@@ -8,7 +8,6 @@ use App\Models\FinancingProduct;
 use App\Support\StoresResourceAttachments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,7 +62,7 @@ class FinancingPartnerController extends Controller
             $data['banner'] = $request->file('banner')->store('financing/banners', 'public');
         }
         if ($request->hasFile('license_file')) {
-            $data['license_file'] = $request->file('license_file')->store('financing/documents', 'public');
+            $data['license_file'] = $request->file('license_file')->store('financing/documents', 'local');
         }
 
         $partner = FinancingPartner::query()->create($data);

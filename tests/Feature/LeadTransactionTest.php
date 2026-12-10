@@ -165,7 +165,7 @@ test('buyer and seller confirmation records commission log', function () {
 });
 
 test('transaction proof upload and admin paid marking work', function () {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $seller = leadSeller();
     $buyer = User::factory()->create();
@@ -204,7 +204,12 @@ test('transaction proof upload and admin paid marking work', function () {
         ])
         ->assertRedirect();
 
-    Storage::disk('public')->assertExists($transaction->refresh()->proof_file);
+    Storage::disk('local')->assertExists($transaction->refresh()->proof_file);
+    Storage::disk('public')->assertMissing($transaction->proof_file);
+
+    $this->actingAs($buyer)->get(route('transactions.proof.show', $transaction))->assertOk();
+    $this->actingAs($admin)->get(route('transactions.proof.show', $transaction))->assertOk();
+    $this->actingAs(User::factory()->create())->get(route('transactions.proof.show', $transaction))->assertForbidden();
 
     $this->actingAs($admin)
         ->post(route('adm.transactions.mark-paid', $transaction))

@@ -12,7 +12,6 @@ use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -102,7 +101,7 @@ class TransactionController extends Controller
     public function uploadProof(UploadTransactionProofRequest $request, Transaction $transaction, NotificationService $notifications): RedirectResponse
     {
         $transaction->update([
-            'proof_file' => $request->file('proof_file')->store('transactions/proofs', 'public'),
+            'proof_file' => $request->file('proof_file')->store('transactions/proofs', 'local'),
         ]);
 
         $recipient = $request->user()->id === $transaction->lead->buyer_id
@@ -164,7 +163,7 @@ class TransactionController extends Controller
             'buyer_confirmed' => $transaction->buyer_confirmed,
             'seller_confirmed' => $transaction->seller_confirmed,
             'confirmed_at' => $transaction->confirmed_at?->toISOString(),
-            'proof_url' => $transaction->proof_file ? Storage::disk('public')->url($transaction->proof_file) : null,
+            'proof_url' => $transaction->proof_file ? route('transactions.proof.show', $transaction) : null,
             'lead' => [
                 'id' => $transaction->lead->id,
                 'reference_code' => $transaction->lead->reference_code,
