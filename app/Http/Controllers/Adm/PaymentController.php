@@ -8,7 +8,6 @@ use App\Services\NotificationService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,7 +36,7 @@ class PaymentController extends Controller
                     'method' => $payment->method,
                     'reference_number' => $payment->reference_number,
                     'status' => $payment->status,
-                    'proof_url' => $payment->proof_file ? Storage::disk('public')->url($payment->proof_file) : null,
+                    'proof_url' => $payment->proof_file ? route('payments.proof', $payment) : null,
                     'payable_type' => class_basename($payment->payable_type),
                     'user' => $payment->user,
                     'created_at' => $payment->created_at?->toISOString(),

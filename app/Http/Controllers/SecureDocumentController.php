@@ -6,10 +6,12 @@ use App\Models\DealerProfile;
 use App\Models\FinancingApplication;
 use App\Models\FinancingPartner;
 use App\Models\Listing;
+use App\Models\Payment;
 use App\Models\RentalProfile;
 use App\Models\RentalUnit;
 use App\Models\ResourceAttachment;
 use App\Models\SellerProfile;
+use App\Models\Transaction;
 use App\Support\ServesPrivateDocuments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -99,6 +101,27 @@ class SecureDocumentController extends Controller
         $this->authorizeOwnerOrPermission($request, (int) $owner->user_id, $permission);
 
         return $this->streamPrivateDocument($resourceAttachment->path);
+    }
+
+    public function paymentProof(Request $request, Payment $payment): StreamedResponse
+    {
+        $this->authorizeOwnerOrPermission($request, $payment->user_id, 'view_reports');
+
+        return $this->streamPrivateDocument($payment->proof_file);
+    }
+
+    public function transactionProof(Request $request, Transaction $transaction): StreamedResponse
+    {
+        abort_unless($request->user()?->can('view', $transaction), 403);
+
+        return $this->streamPrivateDocument($transaction->proof_file);
+    }
+
+    public function financingPartnerLicense(Request $request, FinancingPartner $financingPartner): StreamedResponse
+    {
+        $this->authorizeOwnerOrPermission($request, $financingPartner->user_id, 'approve_financing');
+
+        return $this->streamPrivateDocument($financingPartner->license_file);
     }
 
     private function authorizeOwnerOrPermission(Request $request, int $ownerId, string $permission): void

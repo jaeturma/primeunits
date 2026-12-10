@@ -80,7 +80,7 @@ export default function CreateListing({
     locationOptions: LocationOptions;
     managementPath: string;
 }) {
-    const [specFields, setSpecFields] = useState<SpecField[]>([]);
+    const [loadedSpecFields, setSpecFields] = useState<SpecField[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
     const { data, setData, post, processing, errors } =
         useForm<ListingFormData>({
@@ -102,10 +102,10 @@ export default function CreateListing({
             attachments: [],
         });
 
+    const specFields = data.category_id ? loadedSpecFields : [];
+
     useEffect(() => {
         if (!data.category_id) {
-            setSpecFields([]);
-
             return;
         }
 

@@ -75,7 +75,7 @@ export default function EditListing({
     locationOptions: LocationOptions;
     managementPath: string;
 }) {
-    const [specFields, setSpecFields] = useState<SpecField[]>([]);
+    const [loadedSpecFields, setSpecFields] = useState<SpecField[]>([]);
     const [previews, setPreviews] = useState<string[]>([]);
 
     const { data, setData, post, processing, errors } = useForm({
@@ -98,10 +98,10 @@ export default function EditListing({
         attachments: [] as File[],
     });
 
+    const specFields = data.category_id ? loadedSpecFields : [];
+
     useEffect(() => {
         if (!data.category_id) {
-            setSpecFields([]);
-
             return;
         }
 
@@ -195,7 +195,7 @@ export default function EditListing({
                     <section className="rounded-lg border p-5">
                         <h2 className="font-medium">Current Images</h2>
                         <div className="mt-4 flex flex-wrap gap-3">
-                            {listing.images.map((img, i) => (
+                            {listing.images.map((img) => (
                                 <div
                                     key={img.id}
                                     className="relative rounded-md border bg-background p-1"

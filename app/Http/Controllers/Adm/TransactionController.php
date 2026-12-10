@@ -7,7 +7,6 @@ use App\Models\CommissionLog;
 use App\Models\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,7 +38,7 @@ class TransactionController extends Controller
                 'buyer_confirmed' => $transaction->buyer_confirmed,
                 'seller_confirmed' => $transaction->seller_confirmed,
                 'confirmed_at' => $transaction->confirmed_at?->toISOString(),
-                'proof_url' => $transaction->proof_file ? Storage::disk('public')->url($transaction->proof_file) : null,
+                'proof_url' => $transaction->proof_file ? route('transactions.proof.show', $transaction) : null,
                 'lead' => [
                     'reference_code' => $transaction->lead->reference_code,
                     'buyer' => $transaction->lead->buyer,

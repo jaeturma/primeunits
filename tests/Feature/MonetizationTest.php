@@ -108,7 +108,7 @@ test('seller subscription activates only after payment confirmation', function (
 });
 
 test('seller can create boost payment and admin confirmation activates boost', function () {
-    Storage::fake('public');
+    Storage::fake('local');
 
     $seller = monetizationSeller();
     $admin = User::factory()->create();
@@ -137,7 +137,11 @@ test('seller can create boost payment and admin confirmation activates boost', f
         ])
         ->assertRedirect();
 
-    Storage::disk('public')->assertExists($payment->refresh()->proof_file);
+    Storage::disk('local')->assertExists($payment->refresh()->proof_file);
+
+    $this->actingAs($seller)->get(route('payments.proof', $payment))->assertOk();
+    $this->actingAs($admin)->get(route('payments.proof', $payment))->assertOk();
+    $this->actingAs(User::factory()->create())->get(route('payments.proof', $payment))->assertForbidden();
 
     $this->actingAs($admin)
         ->post(route('adm.payments.confirm', $payment))

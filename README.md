@@ -2,11 +2,11 @@
 
 A Laravel + React/Inertia marketplace for buying, selling, and renting vehicles, motorcycles, EVs, trucks, farm machinery, and heavy equipment in the Philippines.
 
-**Stack:** Laravel 13 (PHP 8.3+), Inertia.js, React 19, TypeScript, Tailwind CSS 4, Vite, Pest.
+**Stack:** Laravel 13 (PHP 8.4+), Inertia.js, React 19, TypeScript, Tailwind CSS 4, Vite, Pest.
 
 ## Prerequisites
 
-- PHP 8.3+
+- PHP 8.4.1+
 - Composer
 - Node.js 20+ and npm
 - SQLite (default) or MySQL/PostgreSQL if you change `DB_CONNECTION`

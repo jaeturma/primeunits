@@ -43,7 +43,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      placeholder: e.g. PHP 8.3, Chrome 129, local dev / production
+      placeholder: e.g. PHP 8.4, Chrome 129, local dev / production
     validations:
       required: false
 
