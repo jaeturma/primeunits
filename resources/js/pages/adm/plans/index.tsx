@@ -22,7 +22,7 @@ export default function AdminPlans({
     types: TypeOption[];
 }) {
     const [editing, setEditing] = useState<Plan | null>(null);
-    const { data, setData, post, put, processing, errors, reset } = useForm({
+    const { data, setData, processing, errors, reset } = useForm({
         name: '',
         type: types[0]?.value ?? 'boost',
         price: '',

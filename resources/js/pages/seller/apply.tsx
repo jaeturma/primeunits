@@ -50,13 +50,12 @@ type SellerFormData = {
     attachments: File[];
 };
 
-const fileFields = [
-    'permit_file',
-    'accreditation_file',
-    'representative_id_file',
-    'valid_id_file',
-    'selfie_file',
-] as const;
+type FileField =
+    | 'permit_file'
+    | 'accreditation_file'
+    | 'representative_id_file'
+    | 'valid_id_file'
+    | 'selfie_file';
 
 export default function SellerApply({
     profile,
@@ -105,7 +104,7 @@ export default function SellerApply({
         post('/seller/apply', { forceFormData: true });
     }
 
-    function handleFile(field: (typeof fileFields)[number], file: File | null) {
+    function handleFile(field: FileField, file: File | null) {
         setData(field, file);
 
         if (file && file.type.startsWith('image/')) {
