@@ -6,6 +6,7 @@ use App\Http\Requests\StoreLeadRequest;
 use App\Http\Requests\UpdateLeadStatusRequest;
 use App\Models\Lead;
 use App\Models\Listing;
+use App\Models\Transaction;
 use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class LeadController extends Controller
             event: 'lead.created',
             title: 'New inquiry',
             message: "{$request->user()->name} inquired about {$listing->title}. Reference {$lead->reference_code}.",
-            url: '/seller/leads',
+            url: '/my/leads',
         );
 
         return back()->with('inquiry', [
@@ -83,6 +84,9 @@ class LeadController extends Controller
 
         return Inertia::render('seller/leads/index', [
             'leads' => $leads,
+            'basePath' => $request->routeIs('my.*') ? '/my/leads' : '/seller/leads',
+            // Recording a sale is still limited to verified sellers and dealers.
+            'canCreateTransaction' => $request->user()->can('create', Transaction::class),
             'statuses' => [
                 ['value' => Lead::StatusContacted, 'label' => 'Mark contacted'],
                 ['value' => Lead::StatusNegotiating, 'label' => 'Mark negotiating'],

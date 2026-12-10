@@ -13,6 +13,8 @@ createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
+            case name === 'sell':
+            case name === 'legal':
                 return null;
             case name === 'insurance':
                 return null;

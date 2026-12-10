@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\CategoryAccessRule;
 use App\Models\CategorySpecField;
 use App\Models\Listing;
+use App\Rules\Recaptcha;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -22,8 +23,7 @@ class StoreListingRequest extends FormRequest
         $user = $this->user();
         $listing = $this->route('listing');
 
-        return ($user?->sellerProfile?->isVerified() === true || $user?->dealerProfile?->isVerified() === true)
-            && (! $listing || $listing->user_id === $user->id);
+        return $user !== null && (! $listing || $listing->user_id === $user->id);
     }
 
     /**
@@ -57,8 +57,8 @@ class StoreListingRequest extends FormRequest
             'images.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'attachments' => ['array', 'max:10'],
             'attachments.*' => ['file', 'mimes:pdf', 'max:5120'],
-            'valid_id_file' => [Rule::requiredIf(fn (): bool => ! $this->hasApprovedBusinessProfile()), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
-            'or_cr_file' => [Rule::requiredIf(fn (): bool => ! $this->hasApprovedBusinessProfile()), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'valid_id_file' => [Rule::requiredIf(fn (): bool => ! $this->hasApprovedBusinessProfile() && blank($this->route('listing')?->valid_id_file)), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'or_cr_file' => [Rule::requiredIf(fn (): bool => ! $this->hasApprovedBusinessProfile() && blank($this->route('listing')?->or_cr_file)), 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'seller_capacity' => ['nullable', Rule::in([
                 Listing::CapacityPrivateOwner,
                 Listing::CapacityAuthorizedDealer,
@@ -71,6 +71,7 @@ class StoreListingRequest extends FormRequest
             'is_gold_candidate' => ['boolean'],
             'price_on_request' => ['boolean'],
             'registration_number' => ['nullable', 'string', 'max:255'],
+            'g-recaptcha-response' => $this->route('listing') ? ['nullable'] : Recaptcha::rules(),
         ];
     }
 
@@ -129,7 +130,7 @@ class StoreListingRequest extends FormRequest
      */
     public function listingData(): array
     {
-        return $this->safe()->except(['specs', 'images', 'attachments', 'valid_id_file', 'or_cr_file']);
+        return $this->safe()->except(['specs', 'images', 'attachments', 'valid_id_file', 'or_cr_file', 'g-recaptcha-response']);
     }
 
     /** @return array<string, string> */

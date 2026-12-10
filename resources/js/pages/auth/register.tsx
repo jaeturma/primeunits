@@ -1,6 +1,8 @@
 import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import Recaptcha from '@/components/recaptcha';
+import SocialLoginButtons from '@/components/social-login-buttons';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +15,7 @@ export default function Register() {
     return (
         <>
             <Head title="Register" />
+            <SocialLoginButtons />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -97,6 +100,23 @@ export default function Register() {
                                     message={errors.password_confirmation}
                                 />
                             </div>
+
+                            <Recaptcha resetKey={errors} />
+                            <InputError
+                                message={errors['g-recaptcha-response']}
+                            />
+
+                            <p className="text-xs text-muted-foreground">
+                                By creating an account you agree to the{' '}
+                                <a href="/terms" className="underline">
+                                    Terms of Service
+                                </a>{' '}
+                                and{' '}
+                                <a href="/privacy" className="underline">
+                                    Privacy Policy
+                                </a>
+                                .
+                            </p>
 
                             <Button
                                 type="submit"

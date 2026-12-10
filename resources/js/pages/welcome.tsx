@@ -848,7 +848,7 @@ export default function Welcome({
                                 {landing.seller_cta_body}
                             </p>
                             <Link
-                                href="/seller/apply"
+                                href="/sell"
                                 className="mt-5 inline-flex h-10 items-center rounded-md bg-emerald-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-300"
                             >
                                 {landing.seller_cta_button}
@@ -1122,8 +1122,14 @@ function Footer({
                         <Link href="/#results" className="hover:text-white">
                             Results
                         </Link>
-                        <Link href="/seller/apply" className="hover:text-white">
+                        <Link href="/sell" className="hover:text-white">
                             Sell a unit
+                        </Link>
+                        <Link href="/terms" className="hover:text-white">
+                            Terms
+                        </Link>
+                        <Link href="/privacy" className="hover:text-white">
+                            Privacy
                         </Link>
                         <Link href={login()} className="hover:text-white">
                             Account

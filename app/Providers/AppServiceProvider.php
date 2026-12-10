@@ -11,6 +11,7 @@ use App\Models\ListingAccessRequest;
 use App\Models\MembershipApplication;
 use App\Models\RentalUnit;
 use App\Models\SellerProfile;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Policies\DealerProfilePolicy;
 use App\Policies\DronePilotCredentialPolicy;
@@ -44,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Setting::applyToConfig();
         $this->configurePolicies();
         $this->configureDefaults();
     }
